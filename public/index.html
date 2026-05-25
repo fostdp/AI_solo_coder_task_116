@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时地震数据监测</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-top">
+                <h1>🌍 实时地震数据监测</h1>
+                <div class="header-actions">
+                    <button id="stats-btn" class="btn btn-secondary">📊 统计面板</button>
+                    <button id="notification-btn" class="btn btn-secondary">🔔 通知</button>
+                    <button id="favorites-btn" class="btn btn-secondary">⭐ 收藏 (<span id="favorites-count">0</span>)</button>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label for="time-filter">时间范围:</label>
+                    <select id="time-filter">
+                        <option value="hour">过去1小时</option>
+                        <option value="day" selected>过去24小时</option>
+                        <option value="week">过去7天</option>
+                        <option value="month">过去30天</option>
+                    </select>
+                </div>
+                
+                <div class="control-group slider-group">
+                    <label for="min-magnitude-slider">最小震级: <span id="magnitude-value">4.5</span></label>
+                    <input type="range" id="min-magnitude-slider" min="0" max="10" step="0.1" value="4.5">
+                </div>
+                
+                <div class="control-group slider-group">
+                    <label for="max-magnitude-slider">最大震级: <span id="max-magnitude-value">10.0</span></label>
+                    <input type="range" id="max-magnitude-slider" min="0" max="10" step="0.1" value="10">
+                </div>
+                
+                <div class="control-group">
+                    <label for="region-filter">区域筛选:</label>
+                    <select id="region-filter">
+                        <option value="all">全部区域</option>
+                        <option value="asia">亚洲</option>
+                        <option value="europe">欧洲</option>
+                        <option value="north-america">北美洲</option>
+                        <option value="south-america">南美洲</option>
+                        <option value="africa">非洲</option>
+                        <option value="oceania">大洋洲</option>
+                        <option value="pacific">太平洋</option>
+                        <option value="puerto-rico">波多黎各地区</option>
+                        <option value="japan">日本</option>
+                        <option value="indonesia">印度尼西亚</option>
+                        <option value="chile">智利</option>
+                        <option value="alaska">阿拉斯加</option>
+                        <option value="california">加州</option>
+                        <option value="hawaii">夏威夷</option>
+                    </select>
+                </div>
+                
+                <button id="refresh-btn" class="btn btn-primary">🔄 刷新</button>
+            </div>
+            
+            <div class="stats-bar">
+                <span id="stats-info">正在加载地震数据...</span>
+                <div class="legend">
+                    <span class="legend-title">图例:</span>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #ffffb2; width: 10px; height: 10px;"></span>
+                        <span>4.5-5.0</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #fed976; width: 14px; height: 14px;"></span>
+                        <span>5.0-6.0</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #feb24c; width: 18px; height: 18px;"></span>
+                        <span>6.0-7.0</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #fd8d3c; width: 22px; height: 22px;"></span>
+                        <span>7.0-8.0</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #e31a1c; width: 26px; height: 26px;"></span>
+                        <span>8.0+</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <main class="main-content">
+            <div id="map"></div>
+        </main>
+        
+        <!-- 统计面板 -->
+        <div id="stats-modal" class="modal stats-modal">
+            <div class="modal-content stats-modal-content">
+                <div class="modal-header">
+                    <h2>📊 地震统计分析</h2>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="stats-summary">
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-total">0</div>
+                            <div class="stat-label">总地震数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-max">0.0</div>
+                            <div class="stat-label">最大震级</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-avg">0.0</div>
+                            <div class="stat-label">平均震级</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-deepest">0</div>
+                            <div class="stat-label">最深(km)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3>本月各震级段发生次数</h3>
+                        <canvas id="magnitude-chart"></canvas>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3>各区域地震分布</h3>
+                        <canvas id="region-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 收藏列表弹窗 -->
+        <div id="favorites-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>⭐ 收藏的地震事件</h2>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="favorites-list" class="favorites-list">
+                        <p class="empty-message">暂无收藏的地震事件</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 通知设置弹窗 -->
+        <div id="notification-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🔔 通知设置</h2>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="notification-settings">
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>启用浏览器通知</h4>
+                                <p>当有6级以上地震发生时收到通知</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-notifications">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>最小通知震级</h4>
+                                <p>只接收大于等于此震级的通知</p>
+                            </div>
+                            <select id="notification-threshold" class="setting-select">
+                                <option value="5.0">5.0 级以上</option>
+                                <option value="6.0" selected>6.0 级以上</option>
+                                <option value="7.0">7.0 级以上</option>
+                                <option value="8.0">8.0 级以上</option>
+                            </select>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>通知区域</h4>
+                                <p>只接收收藏区域的地震通知</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="notify-favorites-only" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        
+                        <div class="notification-status">
+                            <p id="notification-status-text">通知状态: 未启用</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <p>正在加载地震数据...</p>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

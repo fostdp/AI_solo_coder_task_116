@@ -1,0 +1,47 @@
+[
+  {
+    "id": "1777956315391",
+    "queryType": "earthquakes",
+    "params": {
+      "minMagnitude": "1.0",
+      "timeWindow": "day"
+    },
+    "timestamp": "2026-05-05T04:45:15.391Z"
+  },
+  {
+    "id": "1777955842413",
+    "queryType": "earthquakes",
+    "params": {
+      "minMagnitude": "4.5",
+      "timeWindow": "day"
+    },
+    "timestamp": "2026-05-05T04:37:22.413Z"
+  },
+  {
+    "id": "1777955635063",
+    "queryType": "earthquakes",
+    "params": {
+      "minMagnitude": "4.5",
+      "timeWindow": "day"
+    },
+    "timestamp": "2026-05-05T04:33:55.063Z"
+  },
+  {
+    "id": "1777955491686",
+    "queryType": "earthquakes",
+    "params": {
+      "minMagnitude": "4.5",
+      "timeWindow": "day"
+    },
+    "timestamp": "2026-05-05T04:31:31.686Z"
+  },
+  {
+    "id": "1777955341099",
+    "queryType": "earthquakes",
+    "params": {
+      "minMagnitude": "4.5",
+      "timeWindow": "day"
+    },
+    "timestamp": "2026-05-05T04:29:01.099Z"
+  }
+]
